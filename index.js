@@ -289,20 +289,26 @@
          * definition.
          */
         loadImages: function () {
-            if (IS_HIDPI) {
-                Runner.imageSprite = document.getElementById('offline-resources-2x');
+            var sprite2x = document.getElementById('offline-resources-2x');
+            var sprite1x = document.getElementById('offline-resources-1x');
+            // Gunakan HDPI hanya jika lebar sprite 2x benar-benar >= 2400px (2x dari 1233px)
+            var hasTrueHdpiSprite = sprite2x && sprite2x.naturalWidth >= 2400;
+
+            if (IS_HIDPI && hasTrueHdpiSprite) {
+                Runner.imageSprite = sprite2x;
                 this.spriteDef = Runner.spriteDefinition.HDPI;
             } else {
-                Runner.imageSprite = document.getElementById('offline-resources-1x');
+                IS_HIDPI = false;
+                Runner.imageSprite = sprite1x;
                 this.spriteDef = Runner.spriteDefinition.LDPI;
             }
 
-            if (Runner.imageSprite.complete) {
+            if (Runner.imageSprite.complete && Runner.imageSprite.naturalWidth > 0) {
                 this.init();
             } else {
                 // If the images are not yet loaded, add a listener.
                 Runner.imageSprite.addEventListener(Runner.events.LOAD,
-                    this.init.bind(this));
+                    this.loadImages.bind(this), { once: true });
             }
         },
 
@@ -864,8 +870,7 @@
             // height minus the game container height.
             const translateY = Math.ceil(Math.max(0, (windowHeight - scaledCanvasHeight -
                                                       Runner.config.ARCADE_MODE_INITIAL_TOP_POSITION) *
-                                                  Runner.config.ARCADE_MODE_TOP_POSITION_PERCENT)) *
-                  window.devicePixelRatio;
+                                                  Runner.config.ARCADE_MODE_TOP_POSITION_PERCENT));
 
             const cssScale = scale;
             this.containerEl.style.transform =
